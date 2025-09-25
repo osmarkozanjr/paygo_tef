@@ -22,43 +22,75 @@ export 'src/utils/convert_base64_to_bitmap_escpos_bytes.dart';
 class PaygoTef {
   static PaygoTefPlatform get _platform => PaygoTefPlatform.instance;
 
+  ///Comprovante decodificado para ser exibido em tela.
   static const keyComprovanteHtmlStringTela = 'comprovanteHtmlStringTela';
 
-  /// Nome da chave no mapa de resposta contendo o comprovante completo em formato string html.
-  /// Substituímos a necessidade de enviar este comprovante, para enviar a versão tratada em html
-  /// keyComprovanteHtmlStringTela
-  //static const keyComprovanteCompleto = 'comprovanteCompletoString';
-
   /// Nome da chave no mapa de resposta contendo o comprovante reduzido em formato string html.
+  /// Ideal para embutir em seu próprio comprovante
   static const keyComprovanteReduzidoPortador = 'comprovanteReduzidoPortadorString';
 
   /// Nome da chave no mapa de resposta contendo o comprovante diferenciado loja em formato string html.
-  static const keyComprovanteDifLoja = 'comprovanteDifLojaString';
-
-  /// Nome da chave no mapa de resposta contendo o comprovante diferenciado portador em formato string html.
   ///
-  ///   /// Utilize o utilitário [DecodeStringHtmlToBytes] para obter os bytes a partir desta string.
+  /// Utilize o utilitário [ConvertStringHtmlToEscPosBytes] para obter os bytes a partir desta string.
   ///
   /// Exemplo de uso:
   ///
   /// ...após receber a responseTransaction (Map<String, dynamic>) com o resultado de [enviarEntradaTransacaoVenda] :
+  ///
+  ///
   /// Dúvidas? Ver exemplo completo no docString de [enviarEntradaTransacaoVenda]
   /// Você deverá receber e tratar este comprovante assim:
   /// ```dart
-  ///
   /// Map<String, dynamic> dadosResp = {};
-  /// if (responseTransaction['map'] is Map<String, dynamic>) {
-  ///   dadosResp.addAll(responseTransaction['map'] as Map<String, dynamic>);
+  /// if (respostaTransacao['map'] is Map<String, dynamic>) {
+  ///   dadosResp.addAll(respostaTransacao['map'] as Map<String, dynamic>);
   /// }
   ///
-  ///  List<int> bytes = [];
-  ///  if (dadosResp['status'] == 'success') {
-  ///  //ler comprovantes para impressao
-  ///  if (dadosResp[ PaygoTef.keyComprovanteGraficoPortadorBase64] != null) {
-  ///    comprovanteGrafico = dadosResp[ PaygoTef.keyComprovanteGraficoPortadorBase64];
-  ///    bytes = await DecodeStringHtmlToString().call(comprovanteGrafico!, PrintertypeEnum.m58mm);
-  ///  }
+  ///    //caso a impressão gráfica não esteja disponível para imprimir, a diferenciada estará
+  /// if (dadosResp[PaygoTef.keyComprovanteDifLoja] != null && (bImprimirViaEstabelecimento ?? false)) {
+  ///   bytes = await ConvertStringHtmlToEscPosBytes().call(dadosResp[PaygoTef.keyComprovanteDifLoja], PaygoTefPrintertypeEnum.m58mm);
+  ///   printableBytesMap[PaygoTef.keyComprovanteDifLoja] = bytes;
+  /// }
+  ///
+  ///    //VOCÊ PRECISA IMPLEMENTAR UM PLUGIN DE IMPRESSÃO. SUGERIMOS O PrintBluetoothThermal PARA ANDROID
+  /// for (final printBytes in printableBytesMap.values) {
+  ///   // TODO: Importar a biblioteca print_bluetooth_thermal para imprimir os printBytes na impressora
+  ///   // para imprimir no Android, a sujestão é utilizar a biblioteca print_bluetooth_thermal, passando os bytes para
+  ///   // a função PrintBluetoothThermal.writeBytes(bytes)
+  /// }
   /// ```
+  static const keyComprovanteDifLoja = 'comprovanteDifLojaString';
+
+  /// Nome da chave no mapa de resposta contendo o comprovante diferenciado loja em formato string html.
+  ///
+  /// Utilize o utilitário [ConvertStringHtmlToEscPosBytes] para obter os bytes a partir desta string.
+  ///
+  /// Exemplo de uso:
+  ///
+  /// ...após receber a responseTransaction (Map<String, dynamic>) com o resultado de [enviarEntradaTransacaoVenda] :
+  ///
+  ///
+  /// Dúvidas? Ver exemplo completo no docString de [enviarEntradaTransacaoVenda]
+  /// Você deverá receber e tratar este comprovante assim:
+  /// ```dart
+  /// Map<String, dynamic> dadosResp = {};
+  /// if (respostaTransacao['map'] is Map<String, dynamic>) {
+  ///   dadosResp.addAll(respostaTransacao['map'] as Map<String, dynamic>);
+  /// }
+  ///
+  /// if (dadosResp[PaygoTef.keyComprovanteDifPortador] != null && (bImprimirViaCliente ?? false)) {
+  ///   bytes = await ConvertStringHtmlToEscPosBytes().call(dadosResp[PaygoTef.keyComprovanteDifPortador], PaygoTefPrintertypeEnum.m58mm);
+  ///   printableBytesMap[PaygoTef.keyComprovanteDifPortador] = bytes;
+  /// }
+  ///
+  ///  //VOCÊ PRECISA IMPLEMENTAR UM PLUGIN DE IMPRESSÃO. SUGERIMOS O PrintBluetoothThermal PARA ANDROID
+  /// for (final printBytes in printableBytesMap.values) {
+  ///   // TODO: Importar a biblioteca print_bluetooth_thermal para imprimir os printBytes na impressora
+  ///   // para imprimir no Android, a sujestão é utilizar a biblioteca print_bluetooth_thermal, passando os bytes para
+  ///   // a função PrintBluetoothThermal.writeBytes(bytes)
+  /// }
+  /// ```
+
   static const keyComprovanteDifPortador = 'comprovanteDifPortadorString';
 
   /// Nome da chave no mapa de resposta contendo o comprovante diferenciado portador em formato String base64.
@@ -68,22 +100,28 @@ class PaygoTef {
   /// Exemplo de uso:
   ///
   /// ...após receber a responseTransaction (Map<String, dynamic>) com o resultado de [enviarEntradaTransacaoVenda] :
+  ///
+  ///
   /// Dúvidas? Ver exemplo completo no docString de [enviarEntradaTransacaoVenda]
   /// Você deverá receber e tratar este comprovante assim:
   /// ```dart
-  ///
   /// Map<String, dynamic> dadosResp = {};
-  /// if (responseTransaction['map'] is Map<String, dynamic>) {
-  ///   dadosResp.addAll(responseTransaction['map'] as Map<String, dynamic>);
+  /// if (respostaTransacao['map'] is Map<String, dynamic>) {
+  ///   dadosResp.addAll(respostaTransacao['map'] as Map<String, dynamic>);
   /// }
   ///
-  ///  List<int> bytes = [];
-  ///  if (dadosResp['status'] == 'success') {
-  ///  //ler comprovantes para impressao
-  ///  if (dadosResp[ PaygoTef.keyComprovanteGraficoPortadorBase64] != null) {
-  ///    comprovanteGrafico = dadosResp[ PaygoTef.keyComprovanteGraficoPortadorBase64];
-  ///    bytes = await ConvertBase64ToBitmapEscPosBytes().call(comprovanteGrafico!, PrintertypeEnum.m58mm);
-  ///  }
+  /// if (dadosResp[PaygoTef.keyComprovanteGraficoPortadorBase64] != null && (bImprimirViaCliente ?? false)) {
+  ///   bytes =
+  ///       await ConvertBase64ToBitmapEscPosBytes().call(dadosResp[PaygoTef.keyComprovanteGraficoPortadorBase64], PaygoTefPrintertypeEnum.m58mm);
+  ///   printableBytesMap[PaygoTef.keyComprovanteGraficoPortadorBase64] = bytes;
+  /// }
+  ///
+  ///    //VOCÊ PRECISA IMPLEMENTAR UM PLUGIN DE IMPRESSÃO. SUGERIMOS O PrintBluetoothThermal PARA ANDROID
+  /// for (final printBytes in printableBytesMap.values) {
+  ///   // TODO: Importar a biblioteca print_bluetooth_thermal para imprimir os printBytes na impressora
+  ///   // para imprimir no Android, a sujestão é utilizar a biblioteca print_bluetooth_thermal, passando os bytes para
+  ///   // a função PrintBluetoothThermal.writeBytes(bytes)
+  /// }
   /// ```
   static const keyComprovanteGraficoPortadorBase64 = 'comprovanteGraficoPortadorBase64';
 
@@ -94,22 +132,27 @@ class PaygoTef {
   /// Exemplo de uso:
   ///
   /// ...após receber a responseTransaction (Map<String, dynamic>) com o resultado de [enviarEntradaTransacaoVenda] :
+  ///
+  ///
   /// Dúvidas? Ver exemplo completo no docString de [enviarEntradaTransacaoVenda]
   /// Você deverá receber e tratar este comprovante assim:
   /// ```dart
-  ///
   /// Map<String, dynamic> dadosResp = {};
-  /// if (responseTransaction['map'] is Map<String, dynamic>) {
-  ///   dadosResp.addAll(responseTransaction['map'] as Map<String, dynamic>);
+  /// if (respostaTransacao['map'] is Map<String, dynamic>) {
+  ///   dadosResp.addAll(respostaTransacao['map'] as Map<String, dynamic>);
   /// }
   ///
-  ///  List<int> bytes = [];
-  ///  if (dadosResp['status'] == 'success') {
-  ///  //ler comprovantes para impressao
-  ///  if (dadosResp[ PaygoTef.keyComprovanteGrafLojistaBase64] != null) {
-  ///    comprovanteGrafico = dadosResp[ PaygoTef.keyComprovanteGrafLojistaBase64];
-  ///    bytes = await ConvertBase64ToBitmapEscPosBytes().call(comprovanteGrafico!, PrintertypeEnum.m58mm);
-  ///  }
+  /// if (dadosResp[PaygoTef.keyComprovanteGrafLojistaBase64] != null && (bImprimirViaEstabelecimento ?? false)) {
+  ///   bytes = await ConvertBase64ToBitmapEscPosBytes().call(dadosResp[PaygoTef.keyComprovanteGrafLojistaBase64], PaygoTefPrintertypeEnum.m58mm);
+  ///   printableBytesMap[PaygoTef.keyComprovanteGrafLojistaBase64] = bytes;
+  /// }
+  ///
+  ///    //VOCÊ PRECISA IMPLEMENTAR UM PLUGIN DE IMPRESSÃO. SUGERIMOS O PrintBluetoothThermal PARA ANDROID
+  /// for (final printBytes in printableBytesMap.values) {
+  ///   // TODO: Importar a biblioteca print_bluetooth_thermal para imprimir os printBytes na impressora
+  ///   // para imprimir no Android, a sujestão é utilizar a biblioteca print_bluetooth_thermal, passando os bytes para
+  ///   // a função PrintBluetoothThermal.writeBytes(bytes)
+  /// }
   /// ```
   static const keyComprovanteGrafLojistaBase64 = 'comprovanteGrafLojistaBase64';
 
@@ -151,7 +194,6 @@ class PaygoTef {
   ///  //ler comprovantes para impressao
   ///  }
   ///  ```
-
   static Future<Map<String, dynamic>> enviarEntradaTransacaoVenda({
     required String identificadorTransacao,
     required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
@@ -285,6 +327,50 @@ class PaygoTef {
       identificadorTransacao: identificadorTransacao,
       operacao: operacao,
     );
+  }
+
+  static Future<Map<String, dynamic>> testeComunicacao({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+  }) {
+    return _platform.testeComunicacao(
+      identificadorTransacao: identificadorTransacao,
+      operacao: operacao,
+    );
+  }
+
+  static Future<Map<String, dynamic>> instalarPdc({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+    required String estabelecimentoCNPJouCPF,
+  }) async {
+    var response = await _platform.instalarPdc(
+      identificadorTransacao: identificadorTransacao,
+      operacao: operacao,
+      estabelecimentoCNPJouCPF: estabelecimentoCNPJouCPF!,
+    );
+
+    String? encodedString;
+    String? decodedString;
+    if (response['map'] is Map<String, dynamic>) {
+      Map<String, dynamic> responseMap = response['map'];
+
+      //decodificando url-encoded de comprovante completo
+      //este comprovante completo, é usado em relatórios apenas
+      if (responseMap['comprovanteCompletoString'] != null) {
+        encodedString = responseMap['comprovanteCompletoString'];
+        if (encodedString != null && encodedString != '') {
+          decodedString = await DecodeHtmlToStringHtml().call(encodedString);
+          responseMap['comprovanteCompletoString'] = decodedString;
+          //responseMap[PaygoTef.keyComprovanteHtmlStringTela] = decodedString;
+        }
+      }
+
+      //ajustando os comprovantes de impressão e sobrescrevendo o map
+      //que contém eles.
+      response['map'] = responseMap;
+    }
+    return response;
   }
 
   static Future<Map<String, dynamic>> enviarEntradaTransacaoReimpressao({

@@ -34,7 +34,10 @@ object EntradaTransacaoHelper {
         entrada.informaModalidadePagamento(modalidadePagamento)
         entrada.informaTipoCartao(tipoCartao)
         entrada.informaTipoFinanciamento(tipoFinanciamento)
-        entrada.informaNomeProvedor(nomeProvedor)
+        if(nomeProvedor != null && nomeProvedor != ""){
+            entrada.informaNomeProvedor(nomeProvedor)
+        }
+
         entrada.informaCodigoMoeda(codigoMoeda.toString())
          
         if (!documentoFiscal.isNullOrEmpty()) {
@@ -140,6 +143,27 @@ object EntradaTransacaoHelper {
         identificadorTransacaoAutomacao: String = java.util.UUID.randomUUID().toString(),
     ): EntradaTransacao {
         val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
+        return entrada
+    }
+
+    fun operacaoTesteComunicacao(
+        operacao: Operacoes = Operacoes.TESTE_COMUNICACAO,
+        identificadorTransacaoAutomacao: String = java.util.UUID.randomUUID().toString(),
+    ): EntradaTransacao {
+        val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
+        return entrada
+    }
+
+
+    fun operaraoInstalacao(
+        operacao: Operacoes = Operacoes.INSTALACAO,
+        identificadorTransacaoAutomacao: String = java.util.UUID.randomUUID().toString(),
+        estabelecimentoCNPJouCPF: String? = null,
+    ): EntradaTransacao {
+        val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
+        if (!estabelecimentoCNPJouCPF.isNullOrEmpty()) {
+            entrada.informaEstabelecimentoCNPJouCPF(estabelecimentoCNPJouCPF)
+        }
         return entrada
     }
 

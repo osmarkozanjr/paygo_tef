@@ -128,7 +128,8 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                         val timeStampTransacao: Long? = call.argument("timeStampTransacao")
                         ///////////////////////////////////////////////   
                         /////////////////////////////////////////////// 
-                        ///////////////////////////////////////////////  
+                        ///////////////////////////////////////////////
+
                         if (operacao == Operacoes.VENDA) {
                             val entrada =
                                 EntradaTransacaoHelper.operacaoVenda(
@@ -165,13 +166,14 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                     Log.d(
                                         "PaygoTefPlugin",
                                         """
-                                        ➤ #VXDSaída da transação:
+                                        ➤ Saída da transação:
                                         - Identificador: $identificadorTransacao
                                         - idConfirmacao: $idConfirmacaoTransacao
                                         - Mensagem: ${dadosSaida["mensagemResultado"]}
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 
@@ -295,7 +297,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                                 TransacoesHelper.confirmarTransacao(confirmacao)
                                                 Log.d(
                                                     "PaygoTefPlugin",
-                                                    "\uD83C\uDDE7\uD83C\uDDF7#VXDTransação confirmada automaticamente."
+                                                    "Transação confirmada automaticamente."
                                                 )
                                             } catch (e: Exception) {
                                                 Log.e(
@@ -492,6 +494,103 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                         ///////////////////////////////////////////////   
                         /////////////////////////////////////////////// 
                         ///////////////////////////////////////////////  
+                        } else if (operacao == Operacoes.TESTE_COMUNICACAO) {
+
+                            val entrada =
+                                EntradaTransacaoHelper.operacaoExibePdc(
+                                    identificadorTransacaoAutomacao =
+                                        identificadorTransacao,
+                                    operacao = operacao,
+                                )
+
+                            try {
+                                val saida = TransacoesHelper.realizarTransacao(entrada)
+
+                                if (saida != null) {
+                                    val idConfirmacaoTransacao =
+                                        saida.obtemIdentificadorConfirmacaoTransacao()
+                                    val dadosSaida = SaidaTransacaoHelper.extrairDados(saida)
+
+                                    Log.d(
+                                        "PaygoTefPlugin",
+                                        """
+                                        ➤ Saída da transação:
+                                        - Identificador: $identificadorTransacao
+                                        - idConfirmacao: $idConfirmacaoTransacao
+                                        - Mensagem: ${dadosSaida["mensagemResultado"]}
+                                        - Resultado: ${dadosSaida["resultadoTransacao"]}
+                                        - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
+                                        - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                         - nsuHost: ${dadosSaida["nsuHost"]},
+                                    """.trimIndent()
+                                    )
+
+                                    if (saida.obtemResultadoTransacao() == 0) {
+
+
+
+                                        val retorno =
+                                            mapOf(
+                                                "status" to "success",
+                                                "mensagem" to
+                                                        "Operação $operacaoStr realizada com sucesso.",
+                                                "idTransacao" to identificadorTransacao,
+                                                "idConfirmacaoTransacao" to
+                                                        idConfirmacaoTransacao,
+                                                "mensagem_saida" to
+                                                        dadosSaida["mensagemResultado"],
+                                                "resultadoTransacao" to
+                                                        dadosSaida["resultadoTransacao"],
+                                                "nsuHost" to dadosSaida["nsuHost"],
+                                                "nsuHostOriginal" to dadosSaida["nsuHostOriginal"],
+                                                "nsuLocal" to dadosSaida["nsuLocal"],
+                                                "nsuLocalIOriginal" to dadosSaida["nsuLocalIOriginal"],
+
+                                                )
+                                        withContext(Dispatchers.Main) { result.success(retorno) }
+                                    } else {
+                                        val retorno =
+                                            mapOf(
+                                                "status" to "error",
+                                                "mensagem" to "Operação $operacaoStr falhou!",
+                                                "idTransacao" to identificadorTransacao,
+                                                "idConfirmacaoTransacao" to
+                                                        idConfirmacaoTransacao,
+                                                "mensagem_saida" to
+                                                        dadosSaida["mensagemResultado"],
+                                                "resultadoTransacao" to
+                                                        dadosSaida["resultadoTransacao"],
+                                                "nsuHost" to dadosSaida["nsuHost"],
+                                                "nsuHostOriginal" to dadosSaida["nsuHostOriginal"],
+                                                "nsuLocal" to dadosSaida["nsuLocal"],
+                                                "nsuLocalIOriginal" to dadosSaida["nsuLocalIOriginal"],
+                                            )
+                                        withContext(Dispatchers.Main) { result.success(retorno) }
+                                    }
+                                } else {
+                                    withContext(Dispatchers.Main) {
+                                        result.error(
+                                            "SAIDA_TRANSACAO_ERROR",
+                                            "Erro receber saida da transação. Saída Nula\n\n Será que você lembrou de enviar a operação DADOS AUTOMAÇÃO?",
+                                            null
+                                        )
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e(
+                                    "PaygoTefPlugin",
+                                    "Erro ao realizar transação de $operacaoStr >>Catch exception",
+                                    e
+                                )
+                                result.error(
+                                    "SAIDA_TRANSACAO_ERROR",
+                                    e.message ?: "${e.toString()}",
+                                    e.stackTraceToString()
+                                )
+                            }
+                            ///////////////////////////////////////////////
+                            ///////////////////////////////////////////////
+                            ///////////////////////////////////////////////
                         } else if (operacao == Operacoes.EXIBE_PDC) {
 
                             val entrada =
@@ -519,10 +618,14 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                         - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 
                                     if (saida.obtemResultadoTransacao() == 0) {
+
+
+
                                         val retorno =
                                             mapOf(
                                                 "status" to "success",
@@ -535,7 +638,11 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                                         dadosSaida["mensagemResultado"],
                                                 "resultadoTransacao" to
                                                         dadosSaida["resultadoTransacao"],
-                                                "viasImpressao" to dadosSaida["viasImpressaoDisponveis"],
+                                                "nsuHost" to dadosSaida["nsuHost"],
+                                                "nsuHostOriginal" to dadosSaida["nsuHostOriginal"],
+                                                "nsuLocal" to dadosSaida["nsuLocal"],
+                                                "nsuLocalIOriginal" to dadosSaida["nsuLocalIOriginal"],
+
                                             )
                                         withContext(Dispatchers.Main) { result.success(retorno) }
                                     } else {
@@ -550,6 +657,10 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                                         dadosSaida["mensagemResultado"],
                                                 "resultadoTransacao" to
                                                         dadosSaida["resultadoTransacao"],
+                                                "nsuHost" to dadosSaida["nsuHost"],
+                                                "nsuHostOriginal" to dadosSaida["nsuHostOriginal"],
+                                                "nsuLocal" to dadosSaida["nsuLocal"],
+                                                "nsuLocalIOriginal" to dadosSaida["nsuLocalIOriginal"],
                                             )
                                         withContext(Dispatchers.Main) { result.success(retorno) }
                                     }
@@ -577,7 +688,170 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                         ///////////////////////////////////////////////   
                         /////////////////////////////////////////////// 
                         ///////////////////////////////////////////////  
-                        } else if (operacao == Operacoes.VERSAO) {
+                        } else if (operacao == Operacoes.INSTALACAO) {
+
+                            val entrada =
+                                EntradaTransacaoHelper.operaraoInstalacao(
+                                    identificadorTransacaoAutomacao =
+                                        identificadorTransacao,
+                                    operacao = operacao,
+                                    estabelecimentoCNPJouCPF = estabelecimentoCNPJouCPF,
+                                )
+
+                            try {
+                                val saida = TransacoesHelper.realizarTransacao(entrada)
+
+                                if (saida != null) {
+                                    val idConfirmacaoTransacao =
+                                        saida.obtemIdentificadorConfirmacaoTransacao()
+                                    val dadosSaida = SaidaTransacaoHelper.extrairDados(saida)
+
+                                    Log.d(
+                                        "PaygoTefPlugin",
+                                        """
+                                        ➤ Saída da transação:
+                                        - Identificador: $identificadorTransacao
+                                        - idConfirmacao: $idConfirmacaoTransacao
+                                        - Mensagem: ${dadosSaida["mensagemResultado"]}
+                                        - Resultado: ${dadosSaida["resultadoTransacao"]}
+                                        - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
+                                        - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
+                           
+                                    """.trimIndent()
+                                    )
+
+                                    if (saida.obtemResultadoTransacao() == 0) {
+
+                                        // impressão do
+                                        // comprovante
+                                        val listComprovanteDifLoja: List<String> =
+                                            saida.obtemComprovanteDiferenciadoLoja()
+                                                ?: emptyList()
+                                        // Log.e(
+                                        //     "PaygoTefPlugin",
+                                        //     "Comprovante diferenciado loja é: $listComprovanteDifLoja"
+                                        // )
+
+                                        val listComprovanteDifPortador: List<String> =
+                                            saida.obtemComprovanteDiferenciadoPortador()
+                                                ?: emptyList()
+//                                        Log.e(
+//                                            "PaygoTefPlugin",
+//                                            "Comprovante diferenciado portador é: ${listComprovanteDifPortador.firstOrNull() ?: ""}"
+//                                        )
+
+
+
+                                        val stringComprovanteGrafLojista: String? =
+                                            saida.obtemComprovanteGraficoLojista() ?: null
+                                        // Log.e(
+                                        //     "PaygoTefPlugin",
+                                        //     "Comprovante gráfico do lojista é: $stringComprovanteGrafLojista"
+                                        // )
+
+                                        val stringComprovanteGrafPortador: String? =
+                                            saida.obtemComprovanteGraficoPortador() ?: null
+                                        // Log.e(
+                                        //     "PaygoTefPlugin",
+                                        //     "Comprovante gráfico do portador é: $stringComprovanteGrafPortador"
+                                        // )
+
+                                        val listComprovanteCompleto: List<String> =
+                                            saida.obtemComprovanteCompleto() ?: emptyList()
+
+                                        // Log.e(
+                                        //     "PaygoTefPlugin",
+                                        //     "Comprovante completo é: $listComprovanteCompleto"
+                                        // )
+
+                                        val listComprovanteReduzidoPortador: List<String> =
+                                            saida.obtemComprovanteReduzidoPortador()
+                                                ?: emptyList()
+
+                                        // Log.e(
+                                        //     "PaygoTefPlugin",
+                                        //     "Comprovante Reduzido é: $listComprovanteReduzidoPortador"
+                                        // )
+
+                                        val retorno =
+                                            mapOf(
+                                                "status" to "success",
+                                                "mensagem" to
+                                                        "Operação $operacaoStr realizada com sucesso.",
+                                                "idTransacao" to identificadorTransacao,
+                                                "idConfirmacaoTransacao" to
+                                                        idConfirmacaoTransacao,
+                                                "mensagem_saida" to
+                                                        dadosSaida["mensagemResultado"],
+                                                "resultadoTransacao" to
+                                                        dadosSaida["resultadoTransacao"],
+                                                "viasImpressao" to dadosSaida["viasImpressaoDisponveis"],
+                                                // impressão do comprovante
+                                                "comprovanteGraficoPortadorBase64" to
+                                                        stringComprovanteGrafPortador,
+                                                "comprovanteGrafLojistaBase64" to
+                                                        stringComprovanteGrafLojista,
+                                                "comprovanteCompletoString" to
+                                                        listComprovanteCompleto.firstOrNull(),
+                                                "comprovanteReduzidoPortadorString" to
+                                                        listComprovanteReduzidoPortador.firstOrNull(),
+                                                "comprovanteDifLojaString" to
+                                                        listComprovanteDifLoja.firstOrNull(),
+                                                "comprovanteDifPortadorString" to
+                                                        listComprovanteDifPortador.firstOrNull(),
+                                                "viasImpressao" to dadosSaida["viasImpressaoDisponveis"],
+                                                "nsuHost" to dadosSaida["nsuHost"],
+                                                "nsuHostOriginal" to dadosSaida["nsuHostOriginal"],
+                                                "nsuLocal" to dadosSaida["nsuLocal"],
+                                                "nsuLocalIOriginal" to dadosSaida["nsuLocalIOriginal"],
+                                                
+                                            )
+                                        withContext(Dispatchers.Main) { result.success(retorno) }
+                                    } else {
+                                        val retorno =
+                                            mapOf(
+                                                "status" to "error",
+                                                "mensagem" to "Operação $operacaoStr falhou!",
+                                                "idTransacao" to identificadorTransacao,
+                                                "idConfirmacaoTransacao" to
+                                                        idConfirmacaoTransacao,
+                                                "mensagem_saida" to
+                                                        dadosSaida["mensagemResultado"],
+                                                "resultadoTransacao" to
+                                                        dadosSaida["resultadoTransacao"],
+                                                "nsuHost" to dadosSaida["nsuHost"],
+                                                "nsuHostOriginal" to dadosSaida["nsuHostOriginal"],
+                                                "nsuLocal" to dadosSaida["nsuLocal"],
+                                                "nsuLocalIOriginal" to dadosSaida["nsuLocalIOriginal"],
+                                            )
+                                        withContext(Dispatchers.Main) { result.success(retorno) }
+                                    }
+                                } else {
+                                    withContext(Dispatchers.Main) {
+                                        result.error(
+                                            "SAIDA_TRANSACAO_ERROR",
+                                            "Erro receber saida da transação. Saída Nula\n\n Será que você lembrou de enviar a operação DADOS AUTOMAÇÃO?",
+                                            null
+                                        )
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                Log.e(
+                                    "PaygoTefPlugin",
+                                    "Erro ao realizar transação de $operacaoStr >>Catch exception",
+                                    e
+                                )
+                                result.error(
+                                    "SAIDA_TRANSACAO_ERROR",
+                                    e.message ?: "${e.toString()}",
+                                    e.stackTraceToString()
+                                )
+                            }
+                            ///////////////////////////////////////////////
+                            ///////////////////////////////////////////////
+                            ///////////////////////////////////////////////
+                        }else if (operacao == Operacoes.VERSAO) {
 
                             val entrada =
                                 EntradaTransacaoHelper.operacaoVersao(
@@ -605,6 +879,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
                                     val versoes = TransacoesHelper.obterVersoes()
@@ -702,6 +977,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 
@@ -911,6 +1187,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 
@@ -1102,6 +1379,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 
@@ -1292,6 +1570,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 
@@ -1482,6 +1761,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
                                         - Vias de impressão: ${dadosSaida["viasImpressaoDisponveis"]}
+                                        - nsuHost: ${dadosSaida["nsuHost"]},
                                     """.trimIndent()
                                     )
 

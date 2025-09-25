@@ -89,6 +89,21 @@ abstract class PaygoTefPlatform extends PlatformInterface {
     throw UnimplementedError('exibePontoDeCapturaInstalado() has not been implemented.');
   }
 
+  Future<Map<String, dynamic>> instalarPdc({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+    required String estabelecimentoCNPJouCPF,
+  }) async {
+    throw UnimplementedError('instalarPdc() has not been implemented.');
+  }
+
+  Future<Map<String, dynamic>> testeComunicacao({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+  }) async {
+    throw UnimplementedError('testeComunicacao() has not been implemented.');
+  }
+
   Future<Map<String, dynamic>> enviarEntradaTransacaoReimpressao({
     required String identificadorTransacao,
     required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
