@@ -42,12 +42,14 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
     required PaygoTefOperacaoTefEnum operacao,
   }) async {
     try {
+      var coisa = 0;
       if (operacao == PaygoTefOperacaoTefEnum.TESTE_COMUNICACAO) {
         final String idTransacao = identificadorTransacao.isNotEmpty ? identificadorTransacao : const Uuid().v4();
-        final String rawResult = await methodChannel.invokeMethod('testeComunicacao', {
+        final rawResult = await methodChannel.invokeMethod('entradaTransacao', {
           'identificadorTransacao': idTransacao,
           'operacao': operacao.name,
         });
+
         final resultMap = (rawResult as Map?)?.map((key, value) => MapEntry(key.toString(), value));
         return resultMap != null
             ? {
@@ -75,8 +77,8 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
   @override
   Future<String> enviarDadosAutomacao({required String nome, required String versao, required String nomePdv}) async {
     try {
-      final String result = await methodChannel.invokeMethod('dadosAutomacao', {'nome': nome, 'versao': versao, 'nomePdv': nomePdv});
-      return result;
+      final rawResult = await methodChannel.invokeMethod('dadosAutomacao', {'nome': nome, 'versao': versao, 'nomePdv': nomePdv});
+      return rawResult;
     } on PlatformException catch (e) {
       return 'Erro na automação: ${(e.message ?? e.toString())}';
     } on MissingPluginException catch (e) {
@@ -211,14 +213,14 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
     required int valor,
     required PaygoTefModalidadesPgtoEnum modalidadePagamento,
     required PaygoTefCartoesPgtoEnum tipoCartao, //enum dentro de paygo_tef_cartoes_enum.dart
-    //required PaygoTefFinanciamentosEnum tipoFinanciamento, //enum dentro de paygo_tef_financiamentos_enum.dart
     required String nomeProvedor,
+    //required PaygoTefFinanciamentosEnum tipoFinanciamento, //enum dentro de paygo_tef_financiamentos_enum.dart
     //required int parcelas,
     String estabelecimentoCNPJouCPF = '',
     //String documentoFiscal = '',
     //String campoLivre = '',
-    String? nsuHost,
-    String? referenciaLocaloriginal,
+    String? nsuHostComprovante,
+    String? nsuLocalReferencia,
     String? codigoAutorizacao,
     required DateTime dataHoraTransacao,
   }) async {
@@ -238,8 +240,8 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
           'nomeProvedor': nomeProvedor,
           //'parcelas': parcelas,
           'estabelecimentoCNPJouCPF': estabelecimentoCNPJouCPF,
-          'nsuHostTransacao': nsuHost,
-          'referenciaLocaloriginal': referenciaLocaloriginal,
+          'nsuHostTransacao': nsuHostComprovante,
+          'nsuLocalReferencia': nsuLocalReferencia,
           'codigoAutorizacao': codigoAutorizacao,
           'timeStampTransacao': millisDataHoraTransacaoOriginal,
           //'documentoFiscal': documentoFiscal,
@@ -269,6 +271,34 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
     try {
       final String idTransacao = identificadorTransacao.isNotEmpty ? identificadorTransacao : const Uuid().v4();
       if (operacao == PaygoTefOperacaoTefEnum.EXIBE_PDC) {
+        final rawResult = await methodChannel.invokeMethod('entradaTransacao', {
+          'identificadorTransacao': idTransacao,
+          'operacao': operacao.name,
+        });
+        final resultMap = (rawResult as Map?)?.map((key, value) => MapEntry(key.toString(), value));
+        return resultMap != null
+            ? {'status': resultMap['status'], 'map': resultMap, 'message': resultMap['mensagem_saida']}
+            : {'status': 'error', 'map': resultMap, 'message': resultMap?['mensagem_saida'] ?? 'Sem resposta da automação'};
+      } else {
+        throw Exception('Operação inválida para este método. Use o método correto!');
+      }
+    } on PlatformException catch (e) {
+      return {'status': 'error', 'map': null, 'message': 'Erro na automação: ${(e.message ?? e.toString())}', 'code': e.code, 'details': e.details};
+    } on MissingPluginException catch (e) {
+      return {'status': 'error', 'map': null, 'message': 'Erro na automação: ${(e.message ?? e.toString())}'};
+    } on Exception catch (e) {
+      return {'status': 'error', 'map': null, 'message': 'Erro na automação: ${e.toString()}'};
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> administrativa({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+  }) async {
+    try {
+      final String idTransacao = identificadorTransacao.isNotEmpty ? identificadorTransacao : const Uuid().v4();
+      if (operacao == PaygoTefOperacaoTefEnum.ADMINISTRATIVA) {
         final rawResult = await methodChannel.invokeMethod('entradaTransacao', {
           'identificadorTransacao': idTransacao,
           'operacao': operacao.name,

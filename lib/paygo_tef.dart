@@ -295,8 +295,8 @@ class PaygoTef {
     String estabelecimentoCNPJouCPF = '',
     //String documentoFiscal = '',
     //String campoLivre = '',
-    String? nsuHost,
-    String? referenciaLocaloriginal,
+    String? nsuHostComprovante,
+    String? nsuLocalReferencia,
     String? codigoAutorizacao,
     required DateTime dataHoraTransacao,
   }) {
@@ -312,8 +312,8 @@ class PaygoTef {
       estabelecimentoCNPJouCPF: estabelecimentoCNPJouCPF,
       //documentoFiscal: documentoFiscal,
       //campoLivre: campoLivre,
-      nsuHost: nsuHost,
-      referenciaLocaloriginal: referenciaLocaloriginal,
+      nsuHostComprovante: nsuHostComprovante,
+      nsuLocalReferencia: nsuLocalReferencia,
       codigoAutorizacao: codigoAutorizacao,
       dataHoraTransacao: dataHoraTransacao,
     );
@@ -324,6 +324,16 @@ class PaygoTef {
     required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
   }) {
     return _platform.exibePontoDeCapturaInstalado(
+      identificadorTransacao: identificadorTransacao,
+      operacao: operacao,
+    );
+  }
+
+  static Future<Map<String, dynamic>> administrativa({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+  }) {
+    return _platform.administrativa(
       identificadorTransacao: identificadorTransacao,
       operacao: operacao,
     );
