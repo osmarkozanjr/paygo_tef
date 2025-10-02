@@ -29,7 +29,7 @@ object EntradaTransacaoHelper {
         campoLivre: String? = null
     ): EntradaTransacao {
         val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
-
+        entrada.informaNumeroParcelas(numeroParcelas)
         entrada.informaValorTotal(valorTotal.toString())
         entrada.informaModalidadePagamento(modalidadePagamento)
         entrada.informaTipoCartao(tipoCartao)

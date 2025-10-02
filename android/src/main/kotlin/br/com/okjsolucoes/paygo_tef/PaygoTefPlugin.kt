@@ -169,6 +169,8 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                         ➤ Saída da transação:
                                         - Identificador: $identificadorTransacao
                                         - idConfirmacao: $idConfirmacaoTransacao
+                                        - Valor: ${valor.toLong()}
+                                        - Parcelas: $parcelas
                                         - Mensagem: ${dadosSaida["mensagemResultado"]}
                                         - Resultado: ${dadosSaida["resultadoTransacao"]}
                                         - Necessita Confirmação: ${dadosSaida["necessitaConfirmacao"]}
@@ -497,7 +499,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                         } else if (operacao == Operacoes.TESTE_COMUNICACAO) {
 
                             val entrada =
-                                EntradaTransacaoHelper.operacaoExibePdc(
+                                EntradaTransacaoHelper.operacaoTesteComunicacao(
                                     identificadorTransacaoAutomacao =
                                         identificadorTransacao,
                                     operacao = operacao,
@@ -1733,7 +1735,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                         ///////////////////////////////////////////////  
                         } else if (operacao == Operacoes.RELATORIO_DETALHADO) {
                             val entrada =
-                                EntradaTransacaoHelper.operacaoRelatorioSintetico(
+                                EntradaTransacaoHelper.operacaoRelatorioDetalhado(
                                     identificadorTransacaoAutomacao =
                                     identificadorTransacao,
                                     operacao = operacao,
