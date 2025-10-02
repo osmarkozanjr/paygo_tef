@@ -74,8 +74,8 @@ abstract class PaygoTefPlatform extends PlatformInterface {
     String estabelecimentoCNPJouCPF = '',
     //String documentoFiscal = '',
     //String campoLivre = '',
-    String? nsuHost,
-    String? referenciaLocaloriginal,
+    String? nsuHostComprovante,
+    String? nsuLocalReferencia,
     String? codigoAutorizacao,
     required DateTime dataHoraTransacao,
   }) {
@@ -87,6 +87,13 @@ abstract class PaygoTefPlatform extends PlatformInterface {
     required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
   }) async {
     throw UnimplementedError('exibePontoDeCapturaInstalado() has not been implemented.');
+  }
+
+  Future<Map<String, dynamic>> administrativa({
+    required String identificadorTransacao,
+    required PaygoTefOperacaoTefEnum operacao, //enum dentro de paygo_tef_operacoes_enum.dart
+  }) async {
+    throw UnimplementedError('administrativa() has not been implemented.');
   }
 
   Future<Map<String, dynamic>> instalarPdc({

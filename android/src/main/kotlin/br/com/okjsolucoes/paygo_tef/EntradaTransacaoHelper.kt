@@ -31,6 +31,7 @@ object EntradaTransacaoHelper {
         val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
         entrada.informaNumeroParcelas(numeroParcelas)
         entrada.informaValorTotal(valorTotal.toString())
+        entrada.informaNumeroParcelas(numeroParcelas)
         entrada.informaModalidadePagamento(modalidadePagamento)
         entrada.informaTipoCartao(tipoCartao)
         entrada.informaTipoFinanciamento(tipoFinanciamento)
@@ -61,7 +62,15 @@ object EntradaTransacaoHelper {
     ): EntradaTransacao {
         val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
         return entrada
-    }    
+    }
+
+    fun operacaoAdministrativa(
+        operacao: Operacoes = Operacoes.ADMINISTRATIVA,
+        identificadorTransacaoAutomacao: String = java.util.UUID.randomUUID().toString(),
+    ): EntradaTransacao {
+        val entrada = EntradaTransacao(operacao, identificadorTransacaoAutomacao)
+        return entrada
+    }
 
     fun operacaoCancelamento(
         operacao: Operacoes = Operacoes.CANCELAMENTO,
@@ -77,7 +86,7 @@ object EntradaTransacaoHelper {
         estabelecimentoCNPJouCPF: String? = null,
         campoLivre: String? = null,
         nsuHostTransacao: String? = null,
-        referenciaLocaloriginal: String? = null,
+        nsuLocalReferencia: String? = null,
         codigoAutorizacao: String? =  null,
         dataHoraTransacao: Date? = null
     ): EntradaTransacao {
@@ -89,7 +98,7 @@ object EntradaTransacaoHelper {
         Log.d("PaygoTefPlugin", "valorTotal: $valorTotal")
         Log.d("PaygoTefPlugin", "modalidade pgto: ${modalidadePagamento.toString()}")
         Log.d("PaygoTefPlugin", "tipoCartao: ${tipoCartao.toString()}")
-        Log.d("PaygoTefPlugin", "codigo referencia enviado: $referenciaLocaloriginal")
+        Log.d("PaygoTefPlugin", "codigo referencia (Nsu local) enviado: $nsuLocalReferencia")
 
         entrada.informaValorTotal(valorTotal.toString())
         entrada.informaModalidadePagamento(modalidadePagamento)
@@ -111,14 +120,14 @@ object EntradaTransacaoHelper {
             var outroReturn = entrada.obtemNsuTransacaoOriginal()
             Log.d("PaygoTefPlugin", "print no retorno de obtemNsuTransacaoOriginal: $outroReturn")
         }
-        if (!referenciaLocaloriginal.isNullOrEmpty()) {
-            Log.d("PaygoTefPlugin", "Vai executar informaReferenciaLocalOriginal com valor: $referenciaLocaloriginal")
-            var returnCod =  entrada.informaReferenciaLocalOriginal(referenciaLocaloriginal)
+        if (!nsuLocalReferencia.isNullOrEmpty()) {
+            Log.d("PaygoTefPlugin", "Vai executar informaReferenciaLocalOriginal com valor: $nsuLocalReferencia")
+            var returnCod =  entrada.informaReferenciaLocalOriginal(nsuLocalReferencia)
             Log.d("PaygoTefPlugin", "print no retorno de informaReferenciaLocalOriginal: $returnCod")
             var outroReturn = entrada.obtemReferenciaLocalOriginal()
             Log.d("PaygoTefPlugin", "print no retorno de obtemReferenciaLocalOriginal: $outroReturn")
         }
-        
+
 
 
         entrada.informaDataHoraTransacaoOriginal(dataHoraTransacao)

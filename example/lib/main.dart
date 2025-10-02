@@ -247,8 +247,8 @@ class _HomePageState extends State<HomePage> {
       estabelecimentoCNPJouCPF: cpfCnpjEstabelecimento, // Exemplo de CNPJ
       //documentoFiscal: '', // Exemplo de documento fiscal
       //campoLivre: 'Campo livre de teste', // Campo livre para dados adicionais
-      nsuHost: '000412', //disponível no comprovante impresso como "Comprovante" ou via resposta da venda como nsuHost
-      referenciaLocaloriginal:
+      nsuHostComprovante: '000412', //disponível no comprovante impresso como "Comprovante" ou via resposta da venda como nsuHost
+      nsuLocalReferencia:
           '00413', //disponível no comprovante impresso como "Ref" ou via resposta da venda como referenciaLocaloriginal (nem sempre é retornado)
       codigoAutorizacao: '00000414', //disponível no comprovante impresso como (consultar por AID no comprovante do PROVEDOR REDE)
       dataHoraTransacao: DateTime.parse('2025-08-29 15:52:00'),
