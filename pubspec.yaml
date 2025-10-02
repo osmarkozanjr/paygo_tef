@@ -1,6 +1,6 @@
 name: paygo_tef
 description: "Um plugin para o tef da c6 (Paygo) para Flutter (android)"
-version: 1.0.0
+version: 1.0.2
 homepage:
 
 environment:
