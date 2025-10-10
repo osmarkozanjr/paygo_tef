@@ -13,7 +13,8 @@ object VendaHandler {
     fun handle(
         entrada: EntradaTransacao,
         identificadorTransacao: String,
-        operacaoStr: String
+        operacaoStr: String,
+        requerConfirmacao : Boolean,
     ): Map<String, Any?> {
         val saida: SaidaTransacao? = TransacoesHelper.realizarTransacao(entrada)
 
@@ -31,7 +32,7 @@ object VendaHandler {
             ➤ Saída da transação VENDA:
             - IdTransacaoAutomacao: $identificadorTransacao 
             - idConfirmacaoTransacao: $idConfirmacaoTransacao
-            - codigoAutorizacao: ${dadosSaida["codigoAutorizacao"]}]
+            - codigoAutorizacao: ${dadosSaida["codigoAutorizacao"]}
             - valorTotal: ${entrada.obtemValorTotal()}
             - modalidadePagamento: ${entrada.obtemModalidadePagamento().name}
             - numeroParcelas: ${entrada.obtemNumeroParcelas()}
@@ -81,8 +82,11 @@ object VendaHandler {
             // Tentativa de desfazer a pendência automaticamente
             if (tansacaoPendenteDados != null) {
                 val confirmacaoPendente = Confirmacoes()
-                    .informaIdentificadorConfirmacaoTransacao(idConfirmacaoTransacao)
-                    .informaStatusTransacao(StatusTransacao.DESFEITO_MANUAL)
+
+                    //.informaIdentificadorConfirmacaoTransacao(idConfirmacaoTransacao)
+                    .informaStatusTransacao(StatusTransacao.CONFIRMADO_AUTOMATICO)
+
+
                 try {
                     TransacoesHelper.resolverPendencia(tansacaoPendenteDados, confirmacaoPendente)
                     Log.d("PaygoTef/VendaHdlr", "Pendência resolvida (desfeita) com sucesso.")
@@ -102,18 +106,33 @@ object VendaHandler {
 
         // Se não há pendência, processa a transação atual
         if (dadosSaida["necessitaConfirmacao"] == true) {
+            if (requerConfirmacao == false){
+                val confirmacao = Confirmacoes().apply {
+                    informaIdentificadorConfirmacaoTransacao(idConfirmacaoTransacao)
+                    informaStatusTransacao(StatusTransacao.CONFIRMADO_AUTOMATICO) // Ou CONFIRMADO_MANUAL
 
-            val confirmacao = Confirmacoes()
-                .informaIdentificadorConfirmacaoTransacao(idConfirmacaoTransacao)
-                .informaStatusTransacao(StatusTransacao.CONFIRMADO_AUTOMATICO) // Ou CONFIRMADO_MANUAL se a app decidisse
-            try {
-                TransacoesHelper.confirmarTransacao(confirmacao)
-                Log.d("PaygoTef/VendaHdlr", "Transação atual ($identificadorTransacao) confirmada automaticamente.")
-                // O status final (success/error) será definido abaixo baseado no resultadoTransacao
-            } catch (e: Exception) {
-                Log.e("PaygoTef/VendaHdlr", "Erro ao confirmar transação ($identificadorTransacao) automaticamente: ${e.message}")
 
+                }
+
+                try {
+                    TransacoesHelper.confirmarTransacao(confirmacao)
+                    Log.e("PaygoTef/VendaHdlr", "Transação $identificadorTransacao confirmada como ${Confirmacoes().obtemStatusTransacao()} automaticamente")
+                    // O status final (success/error) será definido abaixo baseado no resultadoTransacao
+                } catch (e: Exception) {
+                    Log.e("PaygoTef/VendaHdlr", "Erro ao confirmar transação ($identificadorTransacao) automaticamente: ${e.message}")
+                }
+            }else{
+                retorno["status"] = "needConfirmation"
+                retorno["idConfirmacaoTransacao"] = idConfirmacaoTransacao
+                retorno["mensagem"] = "Transação $identificadorTransacao precisa de confirmação."
+                retorno["mensagem_saida"] = "Transação precisa de confirmação."
+                Log.e("PaygoTef/VendaHdlr", "Transação $identificadorTransacao requer confirmação do usuário");
+
+                return retorno
             }
+
+
+
 
         }
 

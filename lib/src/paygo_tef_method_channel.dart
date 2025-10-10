@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:paygo_tef/src/enums/paygo_tef_status_transacao_enum.dart';
 
 import '../paygo_tef_platform_interface.dart';
 
@@ -42,7 +43,6 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
     required PaygoTefOperacaoTefEnum operacao,
   }) async {
     try {
-      var coisa = 0;
       if (operacao == PaygoTefOperacaoTefEnum.TESTE_COMUNICACAO) {
         final String idTransacao = identificadorTransacao.isNotEmpty ? identificadorTransacao : const Uuid().v4();
         final rawResult = await methodChannel.invokeMethod('entradaTransacao', {
@@ -75,9 +75,71 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
   }
 
   @override
-  Future<String> enviarDadosAutomacao({required String nome, required String versao, required String nomePdv}) async {
+  Future<Map<String, dynamic>> confirmaCancelaTransacao({
+    required String idConfirmacaoTransacao,
+    required PaygoTefStatusTransacaoEnum statusTransacaoEnum,
+  }) async {
     try {
-      final rawResult = await methodChannel.invokeMethod('dadosAutomacao', {'nome': nome, 'versao': versao, 'nomePdv': nomePdv});
+      final rawResult = await methodChannel.invokeMethod('confirmarTransacao', {
+        'idConfirmacaoTransacao': idConfirmacaoTransacao,
+        'statusConfirmacao': statusTransacaoEnum.name,
+      });
+
+      final resultMap = rawResult;
+      return resultMap != null
+          ? {
+              'status': resultMap['status'],
+              'map': null,
+              'message': resultMap['mensagem_saida'],
+            }
+          : {
+              'status': 'error',
+              'map': null,
+              'message': resultMap?['mensagem'] ?? 'Sem resposta da automação',
+            };
+    } on PlatformException catch (e) {
+      return {
+        'status': 'error',
+        'map': null,
+        'message': 'Erro na automação: ${(e.message ?? e.toString())}',
+        'code': e.code,
+        'details': e.details,
+      };
+    } on MissingPluginException catch (e) {
+      return {
+        'status': 'error',
+        'map': null,
+        'message': 'Erro na automação: ${(e.message ?? e.toString())}',
+      };
+    } on Exception catch (e) {
+      return {
+        'status': 'error',
+        'map': null,
+        'message': 'Erro na automação: ${e.toString()}',
+      };
+    }
+  }
+
+  @override
+  Future<String> enviarDadosAutomacao({
+    required String nomeEmpresaAutomacao,
+    required String nomeAutomacao,
+    required String versao,
+    required bool suportaTroco,
+    required bool suportaDesconto,
+    required bool suportaViaDiferenciada,
+    required bool suportaViaReduzida,
+  }) async {
+    try {
+      final rawResult = await methodChannel.invokeMethod('dadosAutomacao', {
+        'nomeEmpresaAutomacao': nomeEmpresaAutomacao,
+        'nomeAutomacao': nomeAutomacao,
+        'versao': versao,
+        'suportaTroco': suportaTroco,
+        'suportaDesconto': suportaDesconto,
+        'suportaViaDiferenciada': suportaViaDiferenciada,
+        'suportaViaReduzida': suportaViaReduzida,
+      });
       return rawResult;
     } on PlatformException catch (e) {
       return 'Erro na automação: ${(e.message ?? e.toString())}';
@@ -98,6 +160,7 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
     required PaygoTefFinanciamentosEnum tipoFinanciamento, //enum dentro de paygo_tef_financiamentos_enum.dart
     required String nomeProvedor,
     required int parcelas,
+    required bool requerConfirmacao,
     String estabelecimentoCNPJouCPF = '',
     String documentoFiscal = '',
     String campoLivre = '',
@@ -115,6 +178,7 @@ class MethodChannelPaygoTef extends PaygoTefPlatform {
           'tipoFinanciamento': tipoFinanciamento.name,
           'nomeProvedor': nomeProvedor,
           'parcelas': parcelas,
+          'requerConfirmacao': requerConfirmacao,
           'estabelecimentoCNPJouCPF': estabelecimentoCNPJouCPF,
           'documentoFiscal': documentoFiscal,
           'campoLivre': campoLivre,

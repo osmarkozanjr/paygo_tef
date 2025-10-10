@@ -6,24 +6,25 @@ import br.com.setis.interfaceautomacao.Personalizacao
 
 object DadosAutomacaoHelper {
     fun criar(
-            nome: String,
+            nomeEmpresaAutomacao : String,
+            nomeAutomacao: String,
             versao: String,
-            nomePdv: String,
             suportaTroco: Boolean = false,
-            capturaPinPad: Boolean = true,
-            requerConfirmacao: Boolean = true,
-            requisitaSenha: Boolean = true,
+            suportaDesconto : Boolean = false,
+            suportaViaDiferenciada : Boolean = true,
+            suportaViaReduzida : Boolean = false,
             personalizacao: Personalizacao? = null
     ): DadosAutomacao {
+
         return DadosAutomacao(
-                nome, // nomeAutomacao
-                versao, // versaoAutomacao
-                nomePdv, // nomePdv
-                suportaTroco,
-                capturaPinPad,
-                requerConfirmacao,
-                requisitaSenha,
-                personalizacao // null se não tiver
+            nomeEmpresaAutomacao,
+            nomeAutomacao,
+            versao,
+            suportaTroco,
+            suportaDesconto,
+            suportaViaDiferenciada,
+            suportaViaReduzida,
+            personalizacao // null se não tiver
         )
     }
 }

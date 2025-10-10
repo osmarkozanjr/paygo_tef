@@ -1,3 +1,4 @@
+import 'package:paygo_tef/src/enums/paygo_tef_status_transacao_enum.dart';
 import 'package:paygo_tef/src/utils/decode_html_to_string_html.dart';
 
 import 'paygo_tef_platform_interface.dart';
@@ -14,6 +15,7 @@ export 'src/enums/paygo_tef_financiamentos_enum.dart';
 export 'src/enums/paygo_tef_modalidades_pgto_enum.dart';
 export 'src/enums/paygo_tef_operacoes_enum.dart';
 export 'src/enums/paygo_tef_vias_impressao_enum.dart';
+export 'src/enums/paygo_tef_status_transacao_enum.dart';
 export 'src/enums/printer_type_enum.dart';
 export 'src/utils/convert_string_html_to_escpos_bytes.dart';
 export 'src/utils/decode_html_to_string_html.dart';
@@ -164,8 +166,24 @@ class PaygoTef {
     return _platform.testTransaction(valor);
   }
 
-  static Future<String> enviarDadosAutomacao({required String nome, required String versao, required String nomePdv}) {
-    return _platform.enviarDadosAutomacao(nome: nome, versao: versao, nomePdv: nomePdv);
+  static Future<String> enviarDadosAutomacao({
+    required String nomeEmpresaAutomacao,
+    required String nomeAutomacao,
+    required String versao,
+    required bool suportaTroco,
+    required bool suportaDesconto,
+    required bool suportaViaDiferenciada,
+    required bool suportaViaReduzida,
+  }) {
+    return _platform.enviarDadosAutomacao(
+      nomeEmpresaAutomacao: nomeEmpresaAutomacao,
+      nomeAutomacao: nomeAutomacao,
+      versao: versao,
+      suportaTroco: suportaTroco,
+      suportaDesconto: suportaDesconto,
+      suportaViaDiferenciada: suportaViaDiferenciada,
+      suportaViaReduzida: suportaViaReduzida,
+    );
   }
 
   /// Exemplo de uso:
@@ -179,6 +197,7 @@ class PaygoTef {
   ///     tipoCartao: state.tipoCartao == 'crédito' ? CartoesPgtoEnum.CARTAO_CREDITO : CartoesPgtoEnum.CARTAO_DEBITO,
   ///     tipoFinanciamento: state.tipoFinanciamento,
   ///     nomeProvedor: 'DEMO', //'REDE', //
+  ///     requerConfirmacao: false,
   ///     parcelas: 1,
   ///     estabelecimentoCNPJouCPF: '51897233000135', // Seu cnpj informado ao solicitar sandbox da paygo | cnpj do cliente quando em produção
   ///     documentoFiscal: '', // Exemplo de documento fiscal
@@ -203,6 +222,7 @@ class PaygoTef {
     required PaygoTefFinanciamentosEnum tipoFinanciamento, //enum dentro de paygo_tef_financiamentos_enum.dart
     required String nomeProvedor,
     required int parcelas,
+    required bool requerConfirmacao,
     String estabelecimentoCNPJouCPF = '',
     String documentoFiscal = '',
     String campoLivre = '',
@@ -219,6 +239,7 @@ class PaygoTef {
       tipoFinanciamento: tipoFinanciamento,
       nomeProvedor: nomeProvedor,
       parcelas: parcelas,
+      requerConfirmacao: requerConfirmacao,
       estabelecimentoCNPJouCPF: estabelecimentoCNPJouCPF,
       documentoFiscal: documentoFiscal,
       campoLivre: campoLivre,
@@ -274,6 +295,16 @@ class PaygoTef {
       response['map'] = responseMap;
     }
     return response;
+  }
+
+  static Future<Map<String, dynamic>> confirmaCancelaTransacao({
+    required String idConfirmacaoTransacao,
+    required PaygoTefStatusTransacaoEnum statusTransacaoEnum,
+  }) {
+    return _platform.confirmaCancelaTransacao(
+      idConfirmacaoTransacao: idConfirmacaoTransacao,
+      statusTransacaoEnum: statusTransacaoEnum,
+    );
   }
 
   static Future<Map<String, dynamic>> enviarEntradaTransacaoVersao({

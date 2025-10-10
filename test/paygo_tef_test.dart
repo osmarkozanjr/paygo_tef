@@ -1,4 +1,3 @@
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:paygo_tef/paygo_tef.dart';
@@ -27,10 +26,13 @@ void main() {
 
   test('enviarDadosAutomacao should return OK', () async {
     final result = await PaygoTef.enviarDadosAutomacao(
-      nome: 'App Teste',
-      versao: '1.0.0',
-      nomePdv: 'PDV01',
-    );
+        nomeEmpresaAutomacao: 'Empresa Teste',
+        nomeAutomacao: 'App Teste',
+        versao: '1.0.0',
+        suportaDesconto: false,
+        suportaTroco: false,
+        suportaViaDiferenciada: false,
+        suportaViaReduzida: false);
 
     expect(result, 'OK');
   });
@@ -45,6 +47,7 @@ void main() {
       tipoFinanciamento: PaygoTefFinanciamentosEnum.A_VISTA,
       nomeProvedor: 'DEMO',
       parcelas: 1,
+      requerConfirmacao: false,
     );
 
     expect(result['status'], 'success');

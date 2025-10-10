@@ -1,3 +1,4 @@
+import 'package:paygo_tef/src/enums/paygo_tef_status_transacao_enum.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'src/enums/paygo_tef_cartoes_enum.dart';
 import 'src/enums/paygo_tef_financiamentos_enum.dart';
@@ -35,7 +36,22 @@ abstract class PaygoTefPlatform extends PlatformInterface {
     throw UnimplementedError('testTransaction() has not been implemented.');
   }
 
-  Future<String> enviarDadosAutomacao({required String nome, required String versao, required String nomePdv}) {
+  Future<Map<String, dynamic>> confirmaCancelaTransacao({
+    required String idConfirmacaoTransacao,
+    required PaygoTefStatusTransacaoEnum statusTransacaoEnum,
+  }) {
+    throw UnimplementedError('confirmaCancelaTransacao() has not been implemented.');
+  }
+
+  Future<String> enviarDadosAutomacao({
+    required String nomeEmpresaAutomacao,
+    required String nomeAutomacao,
+    required String versao,
+    required bool suportaTroco,
+    required bool suportaDesconto,
+    required bool suportaViaDiferenciada,
+    required bool suportaViaReduzida,
+  }) {
     throw UnimplementedError('enviarDadosAutomacao() has not been implemented.');
   }
 
@@ -55,6 +71,7 @@ abstract class PaygoTefPlatform extends PlatformInterface {
     required PaygoTefFinanciamentosEnum tipoFinanciamento, //enum dentro de paygo_tef_financiamentos_enum.dart
     required String nomeProvedor,
     required int parcelas,
+    required bool requerConfirmacao,
     String estabelecimentoCNPJouCPF = '',
     String documentoFiscal = '',
     String campoLivre = '',

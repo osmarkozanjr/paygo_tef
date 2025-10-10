@@ -6,6 +6,7 @@ import br.com.setis.interfaceautomacao.Cartoes
 import br.com.setis.interfaceautomacao.Financiamentos
 import br.com.setis.interfaceautomacao.ModalidadesPagamento
 import br.com.setis.interfaceautomacao.Operacoes
+import br.com.setis.interfaceautomacao.StatusTransacao
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Date
 import java.util.UUID
+import br.com.setis.interfaceautomacao.Confirmacoes
 
 class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
     private lateinit var channel: MethodChannel
@@ -38,10 +40,19 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
         when (call.method) {
             "dadosAutomacao" -> {
                 try {
-                    val nome = call.argument<String>("nome") ?: "Automacao"
+                    val nomeEmpresaAutomacao = call.argument<String>("nomeEmpresaAutomacao") ?: ""
+                    val nomeAutomacao = call.argument<String>("nomeAutomacao") ?: "Automacao"
                     val versao = call.argument<String>("versao") ?: "1.0"
-                    val nomePdv = call.argument<String>("nomePdv") ?: "PDV01"
-                    val dadosAutomacao = DadosAutomacaoHelper.criar(nome, versao, nomePdv)
+                    val suportaTroco = call.argument<Boolean>("suportaTroco") ?: false
+                    val suportaDesconto = call.argument<Boolean>("suportaDesconto") ?: false
+                    val suportaViaDiferenciada = call.argument<Boolean>("suportaViaDiferenciada") ?: true
+                    val suportaViaReduzida = call.argument<Boolean>("suportaViaReduzida") ?: false
+
+
+                    Log.d("PaygoTefPlugin", "Plugin registrado com FlutterPlugin")
+                    Log.d("PaygoTefPlugin", "Dados automacao: nomeEmpresaAutomacao: $nomeEmpresaAutomacao , nomeEmpresaAutomacao: $nomeAutomacao , versao: $versao , suportaTroco: $suportaTroco , suportaDesconto: $suportaDesconto , suportaViaDiferenciada: $suportaViaDiferenciada , suportaViaReduzida: $suportaViaReduzida")
+
+                    val dadosAutomacao = DadosAutomacaoHelper.criar(nomeEmpresaAutomacao, nomeAutomacao, versao, suportaTroco,suportaDesconto,suportaViaDiferenciada,suportaViaReduzida)
                     TransacoesHelper.inicializar(dadosAutomacao, context)
                     result.success("Dados da automação criados com sucesso. Transação Iniciada!")
                 } catch (e: Exception) {
@@ -54,7 +65,7 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                     try {
                         val identificadorTransacao = call.argument<String>("identificadorTransacao") ?: UUID.randomUUID().toString()
                         val operacao = Operacoes.valueOf(operacaoStr)
-
+                        val requerConfirmacao = call.argument<Boolean>("requerConfirmacao") ?: false
                         val retorno: Map<String, Any?> = when (operacao) {
                             Operacoes.VENDA -> {
                                 val entrada = EntradaTransacaoHelper.operacaoVenda(
@@ -70,7 +81,18 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                                     documentoFiscal = call.argument<String>("documentoFiscal"),
                                     campoLivre = call.argument<String>("campoLivre")
                                 )
-                                VendaHandler.handle(entrada, identificadorTransacao, operacaoStr)
+                                Log.d(
+                                    "PaygoTefPlugin",
+                                    """
+                                    ➤ VendaHandler inputs:
+                                    - identificadorTransacao: $identificadorTransacao 
+                                    - operacaoStr: $operacaoStr
+                                    - requerConfirmacao: $requerConfirmacao
+                                    """.trimIndent()
+                                )
+
+
+                                VendaHandler.handle(entrada, identificadorTransacao, operacaoStr,requerConfirmacao)
                             }
                             Operacoes.CANCELAMENTO -> {
                                 val timeStamp: Long? = call.argument("timeStampTransacao")
@@ -173,6 +195,54 @@ class PaygoTefPlugin : FlutterPlugin, MethodCallHandler {
                     } catch (e: Exception) {
                         withContext(Dispatchers.Main) {
                             result.error("TRANSACAO_EXCEPTION", "Erro ao processar $operacaoStr: ${e.message}", e.stackTraceToString())
+                        }
+                    }
+                }
+            }
+            "confirmarTransacao" -> {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val idConfirmacaoTransacao = call.argument<String>("idConfirmacaoTransacao")
+                        val statusString = call.argument<String>("statusConfirmacao")
+
+                        if (idConfirmacaoTransacao == null || statusString == null) {
+                            withContext(Dispatchers.Main) {
+                                result.error("INVALID_ARGUMENT", "idConfirmacaoTransacao e statusConfirmacao são obrigatórios", null)
+                            }
+                            return@launch
+                        }
+
+                        val statusTransacao = try {
+                            StatusTransacao.valueOf(statusString)
+                        } catch (e: IllegalArgumentException) {
+                            withContext(Dispatchers.Main) {
+                                result.error("INVALID_STATUS", "Status de confirmação inválido: $statusString", null)
+                            }
+                            return@launch
+                        }
+
+                        val confirmacao = Confirmacoes().apply {
+                            informaIdentificadorConfirmacaoTransacao(idConfirmacaoTransacao)
+                            informaStatusTransacao(statusTransacao)
+                        }
+
+                        TransacoesHelper.confirmarTransacao(confirmacao)
+                        if (StatusTransacao.CONFIRMADO_MANUAL == statusTransacao || StatusTransacao.CONFIRMADO_AUTOMATICO == statusTransacao) {
+                            val retorno = mapOf(
+                                "status" to "success",
+                                "mensagem_saida" to "Transação confirmada com status: $statusString"
+                            )
+                            withContext(Dispatchers.Main) { result.success(retorno) }
+                        }else{
+                            val retorno = mapOf(
+                                "status" to "success",
+                                "mensagem_saida" to "Transação desfeita com status: $statusString"
+                            )
+                            withContext(Dispatchers.Main) { result.success(retorno) }
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            result.error("CONFIRMACAO_EXCEPTION", "Erro ao confirmar transação: ${e.message}", e.stackTraceToString())
                         }
                     }
                 }
